@@ -1,0 +1,4 @@
+# Customer Portal (source local)
+Trang tĩnh `web/portal/` tách từ CP; adapter `web/portal/api.mjs` và contract test dùng lại từ preview. Giữ PKCE + access token trong bộ nhớ; UI chỉ gọi product API. Không chuyển default, không đóng React/Cozystack preview vào bản này. Code preview và backlog reload trước UUID vẫn ở CP. Trước khi deploy phải cấu hình origin HTTPS, callback/client, API proxy và nghiệm thu Authentik ở site.
+
+`node --test tests/*.test.mjs` và `node --check web/app.mjs`. Đặt `TEN_PORTAL_JS` trỏ tới `tests/http-fixture.mjs` khi chạy `TestSplitPGFlow` trong GitOps. Bộ test này gọi cùng action và HTTP client với UI, đi qua Go API + role PG17 và kiểm replay, theo dõi instance, từ chối actor ngoài project. Không mô phỏng đăng nhập thật ở site. Bỏ repo tách khỏi build context không ảnh hưởng route legacy. Đóng riêng static root `web` vì Admin cũng dùng đường dẫn `app.mjs` nhưng entrypoint khác.
