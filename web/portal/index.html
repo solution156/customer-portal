@@ -1,1 +1,36 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><link rel="stylesheet" href="../site.css"><title>DBaaS — Database của project</title><body data-mode="portal"><main><h1>Database của project</h1><button id="login">Đăng nhập</button> <button id="logout">Kết thúc phiên giao diện</button><section><label>Project UUID <input id="project" autocomplete="off"></label></section><section><button id="catalog">Nạp catalog</button><label>Offering <select id="offering"></select></label><label>Tên database <input id="name"></label><button id="create">Tạo / thử lại yêu cầu</button></section><section><label>Operation UUID <input id="operation"></label><button id="track">Kiểm tra operation</button><label>Instance UUID <input id="instance"></label><button id="status">Xem trạng thái</button> <button id="connect">Hướng dẫn kết nối</button><p>Operator sẵn sàng không chứng minh SQL dùng được hay dữ liệu đã được bảo vệ.</p></section><section><h2>Kết quả</h2><pre id="result" role="status"></pre></section></main><script type="module" src="../app.mjs"></script></body></html>
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="../site.css">
+<title>DBaaS — Database của project</title>
+<body data-mode="portal">
+<main>
+  <h1>Database của project</h1>
+  <button id="login">Đăng nhập</button>
+  <button id="logout">Kết thúc phiên giao diện</button>
+  <section>
+    <label>Project <select id="project"><option value="">Đăng nhập để chọn project</option></select></label>
+    <button id="refresh">Tải lại trạng thái</button>
+  </section>
+  <section>
+    <label>Gói dịch vụ <select id="offering"><option value="">Chọn gói</option></select></label>
+    <button id="register" disabled>Đăng ký gói</button>
+    <label>Tên database <input id="name" autocomplete="off"></label>
+    <button id="create" disabled>Tạo / thử lại yêu cầu</button>
+  </section>
+  <section>
+    <label>Database <select id="instances"><option value="">Chọn database</option></select></label>
+    <label>Operation <input id="operation" readonly></label>
+    <button id="track">Kiểm tra operation</button>
+    <label>Instance <input id="instance" readonly></label>
+    <button id="status">Xem trạng thái</button>
+    <button id="connect">Hướng dẫn kết nối</button>
+    <p>Operator sẵn sàng không chứng minh SQL dùng được hay dữ liệu đã được bảo vệ.</p>
+  </section>
+  <section><h2>Kết quả</h2><pre id="result" role="status"></pre></section>
+</main>
+<script type="module" src="../app.mjs"></script>
+</body>
+</html>

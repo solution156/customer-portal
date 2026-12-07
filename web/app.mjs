@@ -1,11 +1,28 @@
-import {portalApi, formErrors} from './portal/api.mjs';
+import {portalApi,readLocation,routeHash} from './portal/api.mjs';
+import {mountCommercial} from './portal/commercial-ui.mjs';
 import {flow,apiRequest} from './client.mjs';
-const $=id=>document.getElementById(id), view=$('result'), show=v=>{view.textContent=typeof v==='string'?v:JSON.stringify(v,null,2)}, mode=document.body.dataset.mode;
-async function start(){const cfgResp=await fetch('./config.json',{cache:'no-store',credentials:'omit',redirect:'error'});if(!cfgResp.ok)throw Error('Chưa cấu hình OIDC cho giao diện');const cfg=await cfgResp.json();if(cfg.redirect!==location.origin+location.pathname||cfg.mode!==mode)throw Error('Sai callback hoặc client cho giao diện');const login=flow(cfg,sessionStorage);let access='', pendingIntent=null;const args=new URLSearchParams(location.search);if(args.size){history.replaceState(null,'',location.pathname);access=await login.finish(args);show('Đã nhận access token. Chọn project để kiểm tra quyền.')}else show('Đăng nhập để tiếp tục.');
- const action=(id,fn)=>{const btn=$(id);if(btn)btn.onclick=async()=>{btn.disabled=true;try{await fn()}catch(e){show(e.message)}finally{btn.disabled=false}}};action('login',async()=>location.assign(await login.begin()));action('logout',()=>{access='';pendingIntent=null;location.replace(location.pathname)});
- const val=id=>$(id).value.trim();const project=()=>val('project');
- const api=portalApi((path,opts)=>apiRequest(path,access,opts));
- action('catalog',async()=>{const items=await api.offerings(project());$('offering').replaceChildren(...items.map(v=>new Option(v.code+' — '+v.version+' ('+v.revision.slice(0,12)+')',v.code)));show(items.length?items:'Project chưa được cấp offering.')});
- action('create',async()=>{const p=project(),body={name:val('name'),offering:val('offering')};const errors=Object.values(formErrors(body.name,body.offering));if(errors.length)throw Error(errors.join(' '));const signature=JSON.stringify([p,body]);if(pendingIntent?.signature!==signature)pendingIntent={signature,key:crypto.randomUUID()};const op=await api.create(p,body,pendingIntent.key);$('operation').value=op.id;$('instance').value=op.instanceId;show(op)});
- action('track',async()=>show(await api.operation(project(),val('operation'))));action('status',async()=>show(await api.instance(project(),val('instance'))));action('connect',async()=>{const v=await api.connection(project(),val('instance'));show(`Endpoint riêng: ${v.host}:${v.port}; TLS: ${v.sslmode}; CA: ${v.caRef}; broker: ${v.brokerRef}`)});
-}start().catch(e=>{show(e.message);const btn=$('login');btn.textContent='Quay lại đăng nhập';btn.onclick=()=>location.replace(location.pathname)});
+
+const $ = id => document.getElementById(id);
+const show = value => { $('result').textContent = typeof value === 'string' ? value : JSON.stringify(value,null,2); };
+async function start() {
+  const response = await fetch('./config.json',{cache:'no-store',credentials:'omit',redirect:'error'});
+  if (!response.ok) throw Error('Chưa cấu hình OIDC cho giao diện');
+  const cfg = await response.json();
+  if (cfg.redirect !== location.origin+location.pathname || cfg.mode !== document.body.dataset.mode) throw Error('Sai callback hoặc client cho giao diện');
+  const login = flow(cfg,sessionStorage);
+  let access = '';
+  const args = new URLSearchParams(location.search);
+  const saved = sessionStorage.getItem('dbaas.portal.route') || location.hash;
+  if (args.size) {
+    history.replaceState(null,'',location.pathname);
+    access = await login.finish(args);
+    sessionStorage.removeItem('dbaas.portal.route');
+  }
+  $('login').onclick = async () => {try {const route=readLocation(location.hash);sessionStorage.setItem('dbaas.portal.route',routeHash(route.project,route.operation));location.assign(await login.begin());} catch {show('Không bắt đầu được đăng nhập.');}};
+  $('logout').onclick = () => {access='';location.replace(location.pathname);};
+  if (!access) {show('Đăng nhập để tiếp tục.');return;}
+  const api = portalApi((path,opts) => apiRequest(path,access,opts));
+  await mountCommercial(document,api,{route:readLocation(saved),onRoute:(project,operation)=>history.replaceState(null,'',location.pathname+routeHash(project,operation))});
+  $('refresh').onclick = () => $('project').onchange();
+}
+start().catch(() => {show('Không khởi tạo được giao diện.');});

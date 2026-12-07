@@ -1,6 +1,15 @@
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 export const isUUID = value => typeof value === 'string' && uuid.test(value);
 const projectPath = id => `/v1/projects/${requireUUID(id)}`;
+function pagePath(path, cursor) {
+  if (cursor === undefined || cursor === '') return path;
+  if (typeof cursor !== 'string' || cursor.length > 160) throw new TypeError('Invalid cursor');
+  return `${path}?cursor=${encodeURIComponent(cursor)}`;
+}
+function packagePath(project, code) {
+  if (typeof code !== 'string' || !/^[a-z][a-z0-9-]{0,62}@[1-9][0-9]{0,8}$/.test(code)) throw new TypeError('Invalid package version');
+  return `${projectPath(project)}/package-versions/${code}/registration`;
+}
 function requireUUID(id) {
   if (!isUUID(id)) throw new TypeError('Invalid UUID');
   return id;
@@ -14,6 +23,12 @@ export function portalApi(request) {
     }
   };
   return Object.freeze({
+    projects: (signal, cursor) => send(pagePath('/v1/projects', cursor), {signal}),
+    packages: (p, signal, cursor) => send(pagePath(`${projectPath(p)}/package-versions`, cursor), {signal}),
+    registrations: (p, signal, cursor) => send(pagePath(`${projectPath(p)}/registrations`, cursor), {signal}),
+    registration: (p, code, signal) => send(packagePath(p, code), {signal}),
+    register: (p, code, signal) => send(packagePath(p, code), {method:'PUT', signal}),
+    instances: (p, signal, cursor) => send(pagePath(`${projectPath(p)}/instances`, cursor), {signal}),
     offerings: (p, signal) => send(`${projectPath(p)}/offerings`, {signal}),
     create: (p, {name, offering}, key, signal) => send(`${projectPath(p)}/instances`, {
       method:'POST', headers:{'Content-Type':'application/json','Idempotency-Key':key},
